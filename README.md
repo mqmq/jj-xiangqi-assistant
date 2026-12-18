@@ -14,7 +14,8 @@
 
 ## 直接下载
 
-- 安装包（放在仓库内）：[downloads/JJXiangqi-0.3.0-macos-arm64.dmg](downloads/JJXiangqi-0.3.0-macos-arm64.dmg)
+- macOS 安装包（放在仓库内）：[downloads/JJXiangqi-0.3.0-macos-arm64.dmg](downloads/JJXiangqi-0.3.0-macos-arm64.dmg)
+- Windows 安装包：`downloads/JJXiangqi-Setup-0.3.0.exe`（也可从 Releases 下载）
 - 使用说明：[PDF](downloads/JJXiangqi-User-Guide-0.3.0.pdf) · [Markdown](downloads/JJXiangqi-User-Guide-0.3.0.md)
 - 也可以从 [Releases](https://github.com/mqmq/jj-xiangqi-assistant/releases/tag/v0.3.0) 下载
 

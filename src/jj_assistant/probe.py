@@ -31,11 +31,28 @@ def project_root() -> Path:
     return Path.cwd().resolve()
 
 
+def installed_root() -> Path | None:
+    """便携安装目录（Windows zip/安装包：python.exe 与 assets/engine 同目录）。"""
+
+    override = os.environ.get("JJ_RESOURCE_ROOT")
+    if override:
+        candidate = Path(override).expanduser().resolve()
+        if candidate.is_dir():
+            return candidate
+    exe_dir = Path(sys.executable).resolve().parent
+    if (exe_dir / "assets").is_dir() or (exe_dir / "engine").is_dir():
+        return exe_dir
+    return None
+
+
 def resource_root() -> Path:
-    """打包后指向 PyInstaller 解包目录，开发时指向仓库根目录。"""
+    """资源目录：PyInstaller 解包目录、便携安装目录或开发仓库根目录。"""
 
     if is_frozen():
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    installed = installed_root()
+    if installed is not None:
+        return installed
     return project_root()
 
 
@@ -54,12 +71,12 @@ LOGIN_KEYCHAIN = Path.home() / "Library" / "Keychains" / "login.keychain-db"
 SYSTEM_KEYCHAIN = Path("/Library/Keychains/System.keychain")
 REDIRECTOR = Path("/Applications/Mitmproxy Redirector.app")
 
-ASSETS_DIR = RESOURCE / "assets"
-
-if is_frozen():
+if is_frozen() or RESOURCE != ROOT:
+    ASSETS_DIR = RESOURCE / "assets"
     DEFAULT_ENGINE_PATH = RESOURCE / "engine" / ("pikafish.exe" if IS_WINDOWS else "pikafish")
     ADDON_PATH = RESOURCE / "mitm_addon.py"
 else:
+    ASSETS_DIR = RESOURCE / "assets"
     DEFAULT_ENGINE_PATH = ROOT / "third_party" / "pikafish" / "src" / (
         "pikafish.exe" if IS_WINDOWS else "pikafish"
     )
@@ -77,7 +94,12 @@ def mitmdump_command() -> list[str]:
     executable = venv / "bin" / ("mitmdump.exe" if IS_WINDOWS else "mitmdump")
     if executable.is_file():
         return [str(executable)]
-    return [sys.executable, "-m", "jj_assistant.mitm_runner"]
+    python_exe = Path(sys.executable).resolve()
+    if IS_WINDOWS and python_exe.name.lower() == "pythonw.exe":
+        console_exe = python_exe.with_name("python.exe")
+        if console_exe.is_file():
+            python_exe = console_exe
+    return [str(python_exe), "-m", "jj_assistant.mitm_runner"]
 
 
 # ---------------------------------------------------------------- CA status

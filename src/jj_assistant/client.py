@@ -1597,7 +1597,11 @@ class JJClient:
 
     def open_help(self) -> None:
         guide = Path(getattr(sys, "_MEIPASS", "")) / "docs" / "client-guide.md"
-        candidates = [guide, Path(__file__).resolve().parents[2] / "docs" / "client-guide.md"]
+        candidates = [
+            guide,
+            Path(sys.executable).resolve().parent / "docs" / "client-guide.md",
+            Path(__file__).resolve().parents[2] / "docs" / "client-guide.md",
+        ]
         target = next((path for path in candidates if path.is_file()), None)
         if target is None:
             messagebox.showinfo("使用说明", "请查看 docs/client-guide.md。")
