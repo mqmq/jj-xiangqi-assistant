@@ -102,3 +102,11 @@ networksetup -setproxybypassdomains "Wi-Fi" \
 ## 边界声明
 
 探针只处理 `wxminigame.srv.jjmatch.cn` 的 WebSocket 帧和残局接口 `/api/v1/chess/move`，默认不保存未知负载。分析完全在本机完成。请只在个人学习和测试场景使用，并遵守游戏服务条款。
+
+## 请作者喝杯咖啡
+
+如果「JJ 象棋助手」对你有帮助，欢迎请作者喝杯咖啡 ☕ 你的一份心意，就是持续更新和维护的动力，非常感谢！
+
+<img src="docs/images/donate-alipay.jpg" alt="请作者喝杯咖啡" width="280">
+
+打开支付宝「扫一扫」，或保存图片后在支付宝中识别即可。
