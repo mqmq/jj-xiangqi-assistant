@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
+import re
+import subprocess
+import sys
 import threading
 import tkinter as tk
-from ctypes import wintypes
 from pathlib import Path
 
 from .board import XiangqiBoard
@@ -13,6 +16,22 @@ from .events import enrich_http_event
 from .models import JJMove
 from .notation import format_chinese_move
 from .protocol import parse_uci_move
+
+
+def _overlay_fonts() -> tuple[tuple[str, int, str], tuple[str, int, str], tuple[str, int]]:
+    """按平台选择能同时显示中英文的字体。"""
+
+    if sys.platform == "darwin":
+        return (
+            ("PingFang SC", 10, "bold"),
+            ("PingFang SC", 16, "bold"),
+            ("PingFang SC", 9),
+        )
+    return (
+        ("Microsoft YaHei UI", 10, "bold"),
+        ("Consolas", 16, "bold"),
+        ("Microsoft YaHei UI", 9),
+    )
 
 
 class SuggestionOverlay:
@@ -50,10 +69,11 @@ class SuggestionOverlay:
         self.root.configure(bg="#1f2937")
         self.frame = tk.Frame(self.root, bg="#1f2937", padx=12, pady=8)
         self.frame.pack(fill="both", expand=True)
+        title_font, value_font, detail_font = _overlay_fonts()
         self.title_label = tk.Label(
             self.frame,
             text="JJ 象棋助手",
-            font=("Microsoft YaHei UI", 10, "bold"),
+            font=title_font,
             bg="#1f2937",
             fg="#f9fafb",
         )
@@ -61,7 +81,7 @@ class SuggestionOverlay:
         self.value_label = tk.Label(
             self.frame,
             text="等待棋局消息…",
-            font=("Consolas", 16, "bold"),
+            font=value_font,
             bg="#1f2937",
             fg="#fbbf24",
         )
@@ -69,7 +89,7 @@ class SuggestionOverlay:
         self.detail_label = tk.Label(
             self.frame,
             text="",
-            font=("Microsoft YaHei UI", 9),
+            font=detail_font,
             bg="#1f2937",
             fg="#d1d5db",
         )
@@ -95,6 +115,9 @@ class SuggestionOverlay:
             return 0
 
     def run(self) -> None:
+        # macOS 会在无边框窗口首次映射时重置位置，映射后再设置一次。
+        self.root.update()
+        self.root.geometry(self._geometry)
         self._poll_events()
         self.root.mainloop()
 
@@ -304,8 +327,69 @@ class SuggestionOverlay:
             return None
 
     def _place_near_jj(self) -> None:
+        """把面板放到微信窗口右侧；取不到窗口时放到屏幕右上角。"""
+
+        override = os.environ.get("JJ_OVERLAY_GEOMETRY")
+        if override:
+            geometry = override
+        elif sys.platform == "darwin":
+            geometry = self._macos_geometry()
+        elif sys.platform == "win32":
+            geometry = self._windows_geometry()
+        else:
+            geometry = self._top_right_geometry()
+        self.root.geometry(geometry)
+        self._geometry = geometry
+
+    def _macos_geometry(self) -> str:
+        width, height = 300, 96
+        rect = self._mac_wechat_rect()
+        if rect is not None:
+            x, y, window_width, _ = rect
+            left = max(0, x + window_width - width - 16)
+            top = max(0, y + 56)
+        else:
+            left = max(0, self.root.winfo_screenwidth() - width - 24)
+            top = 88
+        return f"{width}x{height}+{left}+{top}"
+
+    @staticmethod
+    def _mac_wechat_rect() -> tuple[int, int, int, int] | None:
+        """通过 System Events 获取微信窗口位置；需要用户显式开启。"""
+
+        if os.environ.get("JJ_OVERLAY_NO_WINDOW_DETECT"):
+            return None
+        if os.environ.get("JJ_OVERLAY_DETECT_WECHAT", "").lower() not in {"1", "true", "yes"}:
+            return None
+        script = (
+            'tell application "System Events" to tell process "WeChat" '
+            "to get {position, size} of window 1"
+        )
+        try:
+            result = subprocess.run(
+                ["osascript", "-e", script],
+                capture_output=True,
+                text=True,
+                timeout=2,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if result.returncode != 0:
+            return None
+        numbers = re.findall(r"-?\d+", result.stdout)
+        if len(numbers) < 4:
+            return None
+        return tuple(int(value) for value in numbers[:4])  # type: ignore[return-value]
+
+    def _top_right_geometry(self) -> str:
+        width, height = 280, 92
+        left = max(0, self.root.winfo_screenwidth() - width - 24)
+        return f"{width}x{height}+{left}+88"
+
+    def _windows_geometry(self) -> str:
         try:
             import ctypes
+            from ctypes import wintypes
 
             user32 = ctypes.windll.user32
             hwnd = user32.FindWindowW(None, "JJ象棋")
@@ -313,11 +397,10 @@ class SuggestionOverlay:
             if hwnd and user32.GetWindowRect(hwnd, ctypes.byref(rect)):
                 x = max(0, rect.right - 300)
                 y = max(0, rect.top + 60)
-                self.root.geometry(f"280x92+{x}+{y}")
-                return
+                return f"280x92+{x}+{y}"
         except (AttributeError, OSError):
             pass
-        self.root.geometry("280x92+20+80")
+        return "280x92+20+80"
 
 
 def run_overlay(

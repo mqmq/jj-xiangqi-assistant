@@ -1,5 +1,7 @@
 # Windows 微信 JJ 象棋 AI 辅助项目调研
 
+> 本文调研以 Windows 生态为主；当前仓库的 macOS 运行方式见 [README](../README.md) 和 [probe-runbook.md](probe-runbook.md)。
+
 > 调研日期：2026-09-29  
 > 范围：公开 GitHub 仓库、仓库源码、README、许可证和官方项目文档。维护时间以各仓库默认分支在本次调研时的最新提交为准。
 

@@ -4,20 +4,22 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jj-xiangqi-assistant"
-version = "0.1.0"
-description = "Windows 微信 JJ 象棋协议探针与 AI 助手核心"
+version = "0.3.0"
+description = "微信 JJ 象棋小程序本地探针与 Pikafish 引擎分析工具"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "JJ Xiangqi Assistant contributors" }]
-dependencies = []
+dependencies = ["cryptography>=42"]
 
 [project.optional-dependencies]
 probe = ["mitmproxy>=11,<13"]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+build = ["pyinstaller>=6,<7", "pillow>=10"]
 
 [project.scripts]
 jj-assistant = "jj_assistant.cli:main"
+jj-assistant-client = "jj_assistant.client:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/jj_assistant"]
@@ -32,4 +34,3 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-

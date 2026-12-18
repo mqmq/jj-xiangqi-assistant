@@ -1,91 +1,104 @@
-# JJ 象棋 AI 助手
+# JJ 象棋助手
 
-这是面向 Windows 微信 `JJ象棋` 小程序的本地辅助工具。当前第一阶段提供一个 WebSocket 协议探针，用来确认当前 JJ 版本是否仍会发送结构化走棋消息，并把走棋事件转换为统一数据模型。
+面向 Mac / Windows 桌面微信 `JJ象棋` 小程序的本地辅助工具：内置网络协议探针、10×9 棋盘、着法记录和 **Pikafish 本地引擎**分析。所有分析都在本机完成，不连接云端，也不会向游戏窗口发送点击或键盘输入。
 
-## 当前能力
+## 安装（自包含安装包）
 
-- 解析 JJ 二进制消息的 8 字节帧头：消息类型和 JSON 负载长度均为小端整数。
-- 识别 `0x03F3` 走棋消息并提取起点、终点、座位、局时、对局 ID。
-- 定向记录残局闯关使用的 `POST /api/v1/chess/move` 请求和响应。
-- 维护标准初始局面的 10×9 棋盘，按 JJ 坐标更新并输出 FEN。
-- 以 JSONL 保存诊断帧与走棋事件，方便核对当前协议。
-- 提供 mitmproxy 插件和 Windows 启动脚本。
-- 可选接入 Pikafish，在普通对局的走棋事件上做本地 UCI 分析。
+安装包已包含 Python 运行时、mitmproxy 和 Pikafish 引擎，目标电脑无需安装 Python。
 
-## 安装开发环境
+- **macOS（Apple Silicon）**：打开 `dist/JJXiangqi-0.3.0-macos-arm64.dmg`，把 `JJ象棋助手.app` 拖进“应用程序”。需要 macOS 13+。未签名版本首次打开需右键 → “打开”。
+- **Windows（x64）**：运行 `dist/JJXiangqi-Setup-0.3.0.exe`，或在 Windows 上构建后使用 `dist/JJXiangqi-0.3.0-windows-x64.zip` 解压运行 `JJXiangqi.exe`。
+
+详细使用说明见 **[docs/client-guide.md](docs/client-guide.md)**。
+
+## 功能
+
+- 一键启停 mitmproxy 探针，按进程捕获微信小程序流量，不修改系统代理。
+- 实时棋盘：上一步绿圈标记、引擎建议蓝色箭头、执黑自动翻转 180°。
+- 本地 Pikafish 引擎：评分、深度、最多 3 个备选着法、主线；思考时间和路数可调。
+- 起手式选择：中炮、飞相局、仙人指路、敢死炮、御驾亲征、巡河炮、过宫炮、士角炮、起马局、上仕局、边兵局（红方）/ 屏风马、顺炮、列炮（黑方），只在我方第一步生效。
+- 证书管理、运行日志、回放已有 JSONL 日志。
+
+## 构建安装包
+
+macOS（本机构建）：
+
+```bash
+bash scripts/setup-macos.sh
+bash scripts/install-pikafish.sh
+bash scripts/build-macos.sh
+# 产物：dist/JJ象棋助手.app 和 dist/JJXiangqi-0.3.0-macos-arm64.dmg
+```
+
+Windows（需在 Windows 机器或 CI 上执行）：
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev,probe]"
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,probe,build]"
+powershell -ExecutionPolicy Bypass -File scripts\install-pikafish-windows.ps1
+powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1
+# 产物：dist\JJXiangqi\JJXiangqi.exe，以及 Setup.exe 或 windows-x64.zip
 ```
 
-## 离线验证
+GitHub Actions 工作流模板位于 `packaging/github-workflow-build-installers.yml`（复制到 `.github/workflows/build-installers.yml` 后生效），可在推送 tag 或手动触发时同时构建 macOS 与 Windows 安装包。详见 **[docs/packaging.md](docs/packaging.md)**。
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m jj_assistant self-check
+## 开发环境（macOS）
+
+```bash
+brew install python@3.12 python-tk@3.12
+bash scripts/setup-macos.sh
 ```
 
-## 启动网络探针
+手动安装：
 
-经过用户确认后，在项目的 `data/mitmproxy` 中生成一套专用 CA，并安装到当前用户证书库：
-
-```powershell
-.\scripts\install-probe-ca.ps1
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev,probe,build]"
 ```
 
-然后启动按进程捕获：
+离线验证：
 
-```powershell
-.\scripts\start-probe.ps1
+```bash
+.venv/bin/python -m pytest
+.venv/bin/python -m jj_assistant self-check
+.venv/bin/python -m jj_assistant.client --check
 ```
 
-这里使用普通安装而不是 editable 安装，避免 Python 在部分中文 Windows 环境中按 GBK 读取含中文项目路径的 `.pth` 文件时启动失败。修改源码后需要重新执行安装命令。
+直接运行客户端：
 
-启动脚本默认使用 mitmproxy 的 Windows local capture，只捕获名为 `WeChatAppEx.exe` 的进程，不修改 Windows 系统代理。事件写入 `data/jj-events.jsonl`。如果需要普通 HTTP 代理模式，可以运行 `start-probe.ps1 -Mode Regular -Port 8080`。
-
-验证完成后移除当前用户证书库中的探针 CA：
-
-```powershell
-.\scripts\uninstall-probe-ca.ps1
+```bash
+bash scripts/run-client.sh
 ```
 
-安装和卸载脚本都按证书指纹操作，不会匹配或删除其他证书。
+## 探针使用要点
 
-可以用下面的命令查看采集结果：
+1. 先启动客户端并点“开始监听”；
+2. **再**打开微信里的 JJ 象棋小程序并开局（local capture 只接管新建立的连接）；
+3. 如开着 Clash / iKuuu / Surge 等系统代理，把 `*jjmatch.cn` 加入代理绕过列表后重开小程序：
 
-```powershell
-.\.venv\Scripts\python.exe -m jj_assistant summarize data\jj-events.jsonl
+```bash
+networksetup -setproxybypassdomains "Wi-Fi" \
+  "$(networksetup -getproxybypassdomains "Wi-Fi"),*jjmatch.cn"
 ```
 
-另开一个 PowerShell 窗口运行置顶建议面板：
+采集日志默认位于：
+- macOS：`~/Library/Application Support/JJ-Xiangqi-Assistant/events.jsonl`
+- Windows：`%APPDATA%\JJ-Xiangqi-Assistant\events.jsonl`
 
-```powershell
-.\.venv\Scripts\python.exe -m jj_assistant overlay data\jj-events.jsonl
+命令行工具仍可使用：
+
+```bash
+.venv/bin/python -m jj_assistant summarize data/jj-events.jsonl
+.venv/bin/python -m jj_assistant overlay data/jj-events.jsonl
 ```
 
-面板只显示建议，不会向 JJ 窗口发送点击或键盘输入。
-面板主行显示中文记谱（例如“将四进一”），下方保留原始坐标，便于核对。
+## 文档
 
-如果要启用 Pikafish，请从[官方 Releases 页面](https://github.com/official-pikafish/Pikafish/releases)
-下载 Windows x86-64 universal 可执行文件，放到本机路径后运行：
+- [客户端使用说明](docs/client-guide.md)
+- [打包与分发说明](docs/packaging.md)
+- [探针验证手册](docs/probe-runbook.md)
+- [开源项目调研](docs/similar-projects-research.md)
 
-```powershell
-.\.venv\Scripts\python.exe -m jj_assistant engine-check C:\Tools\Pikafish.exe
-.\.venv\Scripts\python.exe -m jj_assistant overlay data\jj-events.jsonl `
-  --engine C:\Tools\Pikafish.exe --movetime-ms 1000 --my-side auto
-```
+## 边界声明
 
-带 `--engine` 时，面板只在轮到我方时进行本地分析。`auto` 会读取 JJ 人机模式的
-`isRed` 字段识别我方阵营；如果当前版本没有发送该字段，可以手动指定
-`--my-side red` 或 `--my-side black`。残局接口返回的对方回合建议会被隐藏。
-对于残局接口，助手会根据服务器返回的电脑走法和返回前的局面自动推断我方阵营。
-
-## 设计边界
-
-探针默认只处理 `wxminigame.srv.jjmatch.cn`，并只保存帧类型、方向、顶层字段和已经识别的走棋字段，不保存完整未知负载。每个有效走棋事件带有更新后的完整 FEN 和同步状态。使用 `--set jj_capture_unknown=true` 后才会保存未知 JSON 负载。残局关卡还需要从开始消息或视觉识别取得初始局面，不能直接套用标准初始 FEN。
-
-详细的开源项目调研见 [docs/similar-projects-research.md](docs/similar-projects-research.md)。
-
-本机接入步骤与判定标准见 [docs/probe-runbook.md](docs/probe-runbook.md)。
-
+探针只处理 `wxminigame.srv.jjmatch.cn` 的 WebSocket 帧和残局接口 `/api/v1/chess/move`，默认不保存未知负载。分析完全在本机完成。请只在个人学习和测试场景使用，并遵守游戏服务条款。

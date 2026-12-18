@@ -1,0 +1,70 @@
+name: Build Installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create venv and install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -e ".[dev,probe,build]"
+      - name: Build Pikafish
+        run: bash scripts/install-pikafish.sh
+      - name: Build .app and .dmg
+        run: bash scripts/build-macos.sh
+        env:
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+      - name: Upload dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: JJXiangqi-macos-arm64
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create venv and install dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -e ".[dev,probe,build]"
+      - name: Install Pikafish
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-pikafish-windows.ps1
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+        continue-on-error: true
+      - name: Build Windows installer
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build-windows.ps1
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: JJXiangqi-windows-x64
+          path: |
+            dist/JJXiangqi-Setup-*.exe
+            dist/JJXiangqi-*-windows-x64.zip
+          if-no-files-found: error
