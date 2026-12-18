@@ -11,6 +11,13 @@
 
 详细使用说明见 **[docs/client-guide.md](docs/client-guide.md)**。
 
+
+## 直接下载
+
+- 安装包（放在仓库内）：[downloads/JJXiangqi-0.3.0-macos-arm64.dmg](downloads/JJXiangqi-0.3.0-macos-arm64.dmg)
+- 使用说明：[PDF](downloads/JJXiangqi-User-Guide-0.3.0.pdf) · [Markdown](downloads/JJXiangqi-User-Guide-0.3.0.md)
+- 也可以从 [Releases](https://github.com/mqmq/jj-xiangqi-assistant/releases/tag/v0.3.0) 下载
+
 ## 功能
 
 - 一键启停 mitmproxy 探针，按进程捕获微信小程序流量，不修改系统代理。
