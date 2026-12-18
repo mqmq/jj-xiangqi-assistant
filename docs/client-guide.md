@@ -147,6 +147,6 @@ bash scripts/install-pikafish.sh
 
 你的一份心意，就是这个小工具持续更新、不断打磨的动力，非常感谢！
 
-<img src="docs/images/donate-alipay.jpg" alt="请作者喝杯咖啡" width="280">
+<img src="docs/images/donate-alipay.jpg" alt="请作者喝杯咖啡" width="480">
 
 打开支付宝「扫一扫」，或保存图片后在支付宝中识别即可。

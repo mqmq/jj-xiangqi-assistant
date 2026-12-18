@@ -115,6 +115,6 @@ networksetup -setproxybypassdomains "Wi-Fi" \
 
 如果「JJ 象棋助手」对你有帮助，欢迎请作者喝杯咖啡 ☕ 你的一份心意，就是持续更新和维护的动力，非常感谢！
 
-<img src="docs/images/donate-alipay.jpg" alt="请作者喝杯咖啡" width="280">
+<img src="docs/images/donate-alipay.jpg" alt="请作者喝杯咖啡" width="480">
 
 打开支付宝「扫一扫」，或保存图片后在支付宝中识别即可。
